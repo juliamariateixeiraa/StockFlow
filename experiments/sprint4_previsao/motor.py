@@ -3,7 +3,8 @@ import warnings
 import numpy as np
 import pandas as pd
 from statsmodels.tsa.holtwinters import ExponentialSmoothing
-METODOS=['Média móvel (7d)', 'Média de períodos', 'Holt / Holt-Winters', 'Regressão (calendário)', 'Regressão Ridge', 'Ingênua (último dia)', 'Ingênua sazonal (7d)']
+from statsmodels.tsa.arima.model import ARIMA
+METODOS=['Média móvel (7d)', 'Média de períodos', 'Holt / Holt-Winters', 'Regressão Ridge', 'Ingênua (último dia)', 'Ingênua sazonal (7d)', 'ARIMA (1,1,1)']
 
 def carregar():
     raiz = Path(__file__).resolve().parents[2]
@@ -42,8 +43,6 @@ def modelos(treino,h,sazonal):
     soma=blocos.iloc[-n*h:].to_numpy(dtype=float).reshape(n,h).sum(axis=1) if n else np.array([])
     mp=max(float(soma.mean()),0) if len(soma) else max(float(y.tail(h).sum()),0)
     x=matriz_calendario(y.index,y.index[0]);xf=matriz_calendario(futuro,y.index[0])
-    beta=np.linalg.lstsq(x,y.to_numpy(dtype=float),rcond=None)[0]
-    reg=float(np.maximum(xf@beta,0).sum())
     # Ridge: padronização no treino; intercepto não penalizado. Alpha é fixo (não otimizado no teste).
     x0=x[:,1:]; xf0=xf[:,1:]
     mu=x0.mean(axis=0); scale=x0.std(axis=0); scale=np.where(scale>1e-12,scale,1.)
@@ -61,7 +60,21 @@ def modelos(treino,h,sazonal):
         warnings.simplefilter('ignore')
         fit=ExponentialSmoothing(y,trend='add',damped_trend=True,seasonal='add' if sazonal else None,seasonal_periods=7 if sazonal else None,initialization_method='estimated').fit(optimized=True)
         holt=float(np.maximum(np.asarray(fit.forecast(h),dtype=float),0).sum())
-    return dict(zip(METODOS,[mm7,mp,holt,reg,ridge,ingenua,ingenua_sazonal]))
+    resultados = dict(zip(METODOS[:-1], [mm7, mp, holt, ridge, ingenua, ingenua_sazonal]))
+    # ARIMA (1,1,1): ordem fixa, sem escolher parâmetros com dados de validação.
+    # Algumas séries (especialmente constantes) podem não convergir.
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            ajuste = ARIMA(y.to_numpy(dtype=float), order=(1, 1, 1),
+                           enforce_stationarity=False,
+                           enforce_invertibility=False).fit()
+            previsoes = np.asarray(ajuste.forecast(steps=h), dtype=float)
+        if np.isfinite(previsoes).all():
+            resultados['ARIMA (1,1,1)'] = float(np.maximum(previsoes, 0).sum())
+    except (ValueError, RuntimeError, np.linalg.LinAlgError):
+        pass  # Falha isolada: outros métodos continuam disponíveis.
+    return resultados
 
 def preparar_serie(g,alvo):
     if g['data'].duplicated().any():raise ValueError('Datas duplicadas')
