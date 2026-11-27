@@ -66,6 +66,7 @@ Cada etapa lê da camada anterior e grava na seguinte. As decisões de tratament
 - [docs/requisitos_cc_sr2.md](docs/requisitos_cc_sr2.md) — requisitos da trilha de CC
 - [docs/log_tratamento.md](docs/log_tratamento.md) — registro do tratamento dos dados
 - [docs/pesquisa_metodos_previsao.md](docs/pesquisa_metodos_previsao.md) — métodos de previsão e sugestão de compra
+- [docs/dashboard_consolidado.md](docs/dashboard_consolidado.md) — dashboard consolidado: integração, decisões visuais e insights (Sprint 8)
 
 ## Stack
 
