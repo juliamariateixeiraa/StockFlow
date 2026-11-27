@@ -3,7 +3,7 @@
 Sprint 8 (23/11 a 29/11). Requisito 6: versão integrada do dashboard, com dados e visualizações funcionando de ponta a ponta, e as decisões visuais e os insights até aqui.
 
 - **Código:** `stockflow_final/` (como rodar no [README](../README.md#dashboard))
-- **Publicação:** Streamlit Community Cloud — *link a incluir após a publicação*
+- **Publicação:** https://avdstockflow.streamlit.app/ (Streamlit Community Cloud)
 
 ## O que foi integrado
 

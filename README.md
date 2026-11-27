@@ -72,4 +72,4 @@ Cada etapa lê da camada anterior e grava na seguinte. As decisões de tratament
 
 - **Dados e modelos**: Python e pandas no Google Colab
 - **Dashboard**: Streamlit (`stockflow_final/`), lendo os Parquet da camada Gold
-- **Publicação**: Streamlit Community Cloud
+- **Publicação**: Streamlit Community Cloud — https://avdstockflow.streamlit.app/
