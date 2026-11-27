@@ -36,7 +36,7 @@ Todas as etapas seguem estes documentos:
 | Variáveis dos modelos | Estação no lugar do mês; sem dia da semana; promoção no lugar de desconto; preço do dia fora do modelo principal (artefato do dado sintético) — ver `docs/log_tratamento.md` |
 | Reposição | Prazo de entrega padrão de 1 dia (o comportamento da base), revisão semanal e nível de serviço de 95%, os três ajustáveis no dashboard; estoque de segurança com ajuste para erros autocorrelacionados — decidido na Sprint 6, ver `docs/log_tratamento.md` |
 | Fora do escopo do MVP | RFM (não há identificação de cliente), fontes externas reais (INMET, Sebrae), escala de equipe por turno, classificador de ruptura |
-| Ferramentas | Google Colab + Python (pandas) para os dados; dashboard em Streamlit (`experiments/dashboard_inicial/`), publicado no Streamlit Community Cloud; GitHub para versionamento. Substitui o plano inicial com Next.js, Neon e Vercel — decidido na Sprint 6 |
+| Ferramentas | Google Colab + Python (pandas) para os dados; dashboard em Streamlit (`stockflow_final/`, que substituiu `experiments/dashboard_inicial/` na Sprint 8), publicado no Streamlit Community Cloud; GitHub para versionamento. Substitui o plano inicial com Next.js, Neon e Vercel — decidido na Sprint 6 |
 
 ## Fluxo da solução
 
@@ -55,8 +55,8 @@ Os notebooks fazem o tratamento e os modelos e geram as tabelas da camada Gold. 
 | 5 | 02/11 a 08/11 | Avaliação do modelo e início do sistema | `experiments/sprint4_previsao/`, `experiments/dashboard_inicial/` | Bônus — Modelagem Preditiva; 5. Proposta de Integração e Publicação |
 | 6 | 09/11 a 15/11 | Cálculo de reposição de estoque | `notebooks/03_reposicao.ipynb`, `data/gold/`, página de reposição do dashboard | Bônus — Modelagem Preditiva |
 | 7 | 16/11 a 22/11 | Desenvolvimento da interface | `experiments/dashboard_inicial/` | 4. Dashboard Interativo — Versão Inicial |
-| 8 | 23/11 a 29/11 | Integração do sistema | `experiments/dashboard_inicial/` | 6. Dashboard Consolidado |
-| 9 | 30/11 a 06/12 | Testes e correções | `experiments/dashboard_inicial/`, `docs/` | 7. Versão Quase Final; 9. Documentação Final |
+| 8 | 23/11 a 29/11 | Integração do sistema | `stockflow_final/`, `tests/` | 6. Dashboard Consolidado |
+| 9 | 30/11 a 06/12 | Testes e correções | `stockflow_final/`, `docs/` | 7. Versão Quase Final; 9. Documentação Final |
 | 10 | 07/12 a 11/12 | Finalização e entrega (entrega final em 11/12/2026) | `docs/` | 8. Storytelling e Pitch; 9. Documentação Final |
 
 O Plano de Análise de Dados (requisito 1) foi entregue no ciclo anterior ao início das sprints.
@@ -152,6 +152,11 @@ No repositório: primeira versão do dashboard, com ao menos um filtro e narrati
 - Testes básicos do funcionamento do sistema.
 
 No repositório: dashboard consolidado, com dados e visualizações funcionando de ponta a ponta (requisito 6).
+
+- `stockflow_final/` junta as páginas Panorama e Reposição do dashboard inicial e a página "Teste com seus dados", que aplica o mesmo modelo a uma planilha enviada.
+- A previsão e a reposição ficam em `stockflow_final/modelo.py`, com as contas do notebook 03. Os testes (`tests/`) conferem que o módulo reproduz as tabelas Gold.
+- O login com SQLite da primeira versão do app saiu: nenhum requisito pede contas, e no Streamlit Community Cloud o banco local é apagado a cada reinício. A planilha enviada vale só para a sessão.
+- A seleção automática entre os métodos da Sprint 4 também saiu do app: o dashboard usa só a regressão com calendário, a mesma da página de reposição e do notebook 03.
 
 ### Sprint 9 — Testes e correções (30/11 a 06/12)
 - Realização de testes das funcionalidades principais.

@@ -23,10 +23,31 @@ stockflow/
 │   └── gold/     # tabelas finais para modelos e dashboard
 ├── notebooks/    # notebooks de tratamento e análise
 ├── docs/         # documentação, incluindo o log de tratamento
+├── stockflow_final/  # dashboard consolidado em Streamlit (Sprint 8)
+├── tests/        # testes do modelo e da leitura de planilhas
 └── experiments/
     ├── sprint4_previsao/   # comparação de métodos de previsão (Sprint 4)
-    └── dashboard_inicial/  # dashboard em Streamlit, com a página de reposição (Sprint 6)
+    └── dashboard_inicial/  # versão inicial do dashboard (Sprints 5 a 7)
 ```
+
+## Dashboard
+
+O app fica em `stockflow_final/` e tem três páginas:
+
+- **Panorama**: visão histórica da base, com filtros de loja, categoria, produto e período.
+- **Reposição**: o que comprar hoje, com prazo, revisão e nível de serviço ajustáveis.
+- **Teste com seus dados**: envia uma planilha de vendas e aplica o mesmo modelo, sem salvar nada.
+
+A previsão e a reposição ficam em `stockflow_final/modelo.py`, com as mesmas contas de `notebooks/03_reposicao.ipynb`. Os testes conferem que o módulo reproduz as tabelas Gold do notebook.
+
+```bash
+cd stockflow_final
+python -m pip install -r requirements.txt
+streamlit run app.py      # abre em http://localhost:8501
+python -m pytest ../tests  # testes
+```
+
+Se a pasta do projeto estiver sincronizada com o iCloud, crie o ambiente virtual fora dela: o iCloud tira os arquivos do `.venv` do disco e o Python trava ao importar.
 
 ### Camadas de dados
 
@@ -49,5 +70,5 @@ Cada etapa lê da camada anterior e grava na seguinte. As decisões de tratament
 ## Stack
 
 - **Dados e modelos**: Python e pandas no Google Colab
-- **Dashboard**: Streamlit, lendo os Parquet da camada Gold
+- **Dashboard**: Streamlit (`stockflow_final/`), lendo os Parquet da camada Gold
 - **Publicação**: Streamlit Community Cloud

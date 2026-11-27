@@ -42,3 +42,11 @@ Thumbs.db
 # ==========================
 *.log
 *.tmp
+
+# ==========================
+# Banco local da primeira versão do app (com login)
+# ==========================
+db/
+
+# Arquivo de ícone de pasta do macOS
+Icon?
