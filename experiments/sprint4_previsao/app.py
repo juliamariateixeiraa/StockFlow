@@ -91,9 +91,9 @@ st.caption(f'Cobertura: {len(tab)//len(METODOS)} de {candidatos} pares série/pe
 t1,t2,t3=st.tabs(['🏆 Ranking geral','🏬 Lojas e produtos','📚 Metodologia e qualidade'])
 with t1:
     st.subheader('Comparação geral — todas as lojas e produtos elegíveis')
-    st.dataframe(rank.style.format({'MAE (un./período)':'{:,.1f}','RMSE (un./período)':'{:,.1f}','WAPE (%)':'{:.2f}%','Índice 100−WAPE (%)':'{:.2f}%'}),use_container_width=True,hide_index=True)
+    st.dataframe(rank.style.format({'MAE (un./período)':'{:,.1f}','RMSE (un./período)':'{:,.1f}','WAPE (%)':'{:.2f}%','Índice 100−WAPE (%)':'{:.2f}%'}),width='stretch',hide_index=True)
     st.caption('Menores MAE, RMSE e WAPE indicam menores erros neste teste. **WAPE** é o critério de ordenação; não é uma probabilidade de acerto.')
-    st.plotly_chart(px.bar(rank,x='Método',y='WAPE (%)',text='WAPE (%)',color_discrete_sequence=['#137F78'],title='Erro percentual ponderado por volume — quanto menor, melhor').update_traces(texttemplate='%{text:.1f}%',textposition='outside').update_layout(yaxis_title='WAPE (%)',height=390),use_container_width=True)
+    st.plotly_chart(px.bar(rank,x='Método',y='WAPE (%)',text='WAPE (%)',color_discrete_sequence=['#137F78'],title='Erro percentual ponderado por volume — quanto menor, melhor').update_traces(texttemplate='%{text:.1f}%',textposition='outside').update_layout(yaxis_title='WAPE (%)',height=390),width='stretch')
     base=tab.copy()
     base['Chave']=base['Loja']+' / '+base['Produto']
     g=base.groupby(['Chave','Método'],as_index=False).agg(abs_err=('Erro absoluto','sum'),volume=('Real','sum'))
@@ -102,7 +102,7 @@ with t1:
     vencedores=piv.idxmin(axis=1).value_counts().reindex(METODOS,fill_value=0).reset_index()
     vencedores.columns=['Método','Séries onde obteve menor WAPE']
     st.subheader('Em quantas combinações loja/produto cada método venceu?')
-    st.dataframe(vencedores,hide_index=True,use_container_width=True)
+    st.dataframe(vencedores,hide_index=True,width='stretch')
     st.caption('Empates recebem desempate pela ordem das colunas. A quantidade de vencedores não substitui a avaliação de WAPE agregado.')
     st.download_button('⬇️ Baixar resultados completos (.csv)',tab.to_csv(index=False).encode('utf-8-sig'),file_name='stockflow_avaliacao_global.csv',mime='text/csv')
 with t2:
@@ -117,14 +117,14 @@ with t2:
     rr=resumo(d)
     if rr.empty:st.warning('Não há resultados para essa seleção.')
     else:
-        st.dataframe(rr.style.format({'MAE (un./período)':'{:,.1f}','RMSE (un./período)':'{:,.1f}','WAPE (%)':'{:.2f}%','Índice 100−WAPE (%)':'{:.2f}%'}),hide_index=True,use_container_width=True)
+        st.dataframe(rr.style.format({'MAE (un./período)':'{:,.1f}','RMSE (un./período)':'{:,.1f}','WAPE (%)':'{:.2f}%','Índice 100−WAPE (%)':'{:.2f}%'}),hide_index=True,width='stretch')
         st.caption('O ranking é recalculado apenas sobre os registros filtrados.')
         if d[['Loja','Produto']].drop_duplicates().shape[0]==1:
-            st.plotly_chart(grafico_comparativo(d,rr['Método'].tolist()),use_container_width=True)
+            st.plotly_chart(grafico_comparativo(d,rr['Método'].tolist()),width='stretch')
         else:
             by=d.groupby(['Loja','Método'],as_index=False).agg(erro=('Erro absoluto','sum'),volume=('Real','sum'))
             by['WAPE (%)']=np.where(by.volume>0,100*by.erro/by.volume,np.nan)
-            st.plotly_chart(px.bar(by,x='Loja',y='WAPE (%)',color='Método',color_discrete_sequence=['#D9A441','#A994E8','#30C4B0','#A0C7F3','#F29D74','#DB87B7','#B6C9D7'],barmode='group',title='WAPE por loja').update_layout(height=410),use_container_width=True)
+            st.plotly_chart(px.bar(by,x='Loja',y='WAPE (%)',color='Método',color_discrete_sequence=['#D9A441','#A994E8','#30C4B0','#A0C7F3','#F29D74','#DB87B7','#B6C9D7'],barmode='group',title='WAPE por loja').update_layout(height=410),width='stretch')
         st.download_button('⬇️ Baixar seleção (.csv)',d.to_csv(index=False).encode('utf-8-sig'),file_name='stockflow_avaliacao_filtrada.csv',mime='text/csv')
 with t3:
     st.subheader('Como as previsões foram avaliadas?')
@@ -141,6 +141,6 @@ with t3:
 - **Comparação por volume:** WAPE agregado dá mais peso aos produtos com maior demanda. A aba Lojas e produtos permite inspecionar o desempenho de cada segmento. Não há escolha de modelo definitivo nem recomendação de compras nesta sprint.""")
     if not issues.empty:
         st.warning(f'{len(issues)} ocorrência(s) de dados/modelagem exigem atenção. Algumas séries ou janelas podem ter sido excluídas.')
-        st.dataframe(issues.drop_duplicates().head(100),hide_index=True,use_container_width=True)
+        st.dataframe(issues.drop_duplicates().head(100),hide_index=True,width='stretch')
     else:st.success('Nenhum problema de série duplicada ou ajuste registrado.')
     st.caption('Recomendação acadêmica: repetir a comparação com diferentes horizontes e conferir a cobertura e a robustez dos resultados antes de escolher um método.')

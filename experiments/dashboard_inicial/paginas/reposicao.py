@@ -4,15 +4,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from tema import ATENCAO, CRITICO, DEMANDA, GRADE, NEUTRO, TEXTO_SECUNDARIO, aplicar_estilo, cabecalho
+from tema import ATENCAO, CRITICO, DEMANDA, NEUTRO, TEXTO_SECUNDARIO, aplicar_estilo, cabecalho
+from reposicao_calc import Z_NIVEL, calcular_reposicao
 
 aplicar_estilo()
 
 CORES_ALERTA = {"Crítico": CRITICO, "Pedir agora": ATENCAO, "OK": NEUTRO}
 SIMBOLO_ALERTA = {"Crítico": "▲ Crítico", "Pedir agora": "● Pedir agora", "OK": "○ OK"}
-
-# z da normal para os níveis de serviço oferecidos (evita depender do scipy)
-Z_NIVEL = {"90%": 1.2816, "95%": 1.6449, "98%": 2.0537, "99%": 2.3263}
 
 
 # ---------------------------------------------------
@@ -37,32 +35,6 @@ def carregar_dados():
     previsao = pd.read_parquet(arquivos["previsao"])
     historico = pd.read_parquet(arquivos["historico"], columns=["data", "loja_id", "produto_id", "demanda", "estoque"])
     return reposicao, previsao, historico
-
-
-def desvio_periodo(sigma, rho, n):
-    """Desvio do erro somado em n dias, com erros diários AR(1) (notebook 03, seção 4.2)."""
-    rho = np.clip(rho, 0, 0.95)
-    k = np.arange(1, n)
-    soma = n + 2 * np.sum((n - k)[None, :] * np.power.outer(np.atleast_1d(rho), k), axis=1)
-    return np.atleast_1d(sigma) * np.sqrt(soma)
-
-
-def calcular_reposicao(reposicao, previsao, prazo, revisao, z):
-    """Mesma conta do notebook 03 (seção 8), refeita com os parâmetros escolhidos."""
-    base = reposicao.set_index(["loja_id", "produto_id"]).copy()
-    prevista = previsao.pivot_table(index=["loja_id", "produto_id"], columns="dia", values="demanda_prevista")
-    base["demanda_prevista_L"] = prevista.loc[base.index, range(1, prazo + 1)].sum(axis=1)
-    base["demanda_prevista_LR"] = prevista.loc[base.index, range(1, prazo + revisao + 1)].sum(axis=1)
-    sigma, rho = base["sigma_erro"].to_numpy(), base["rho_erro"].to_numpy()
-    base["estoque_seguranca"] = z * desvio_periodo(sigma, rho, prazo + revisao)
-    base["ponto_pedido"] = base["demanda_prevista_L"] + z * desvio_periodo(sigma, rho, prazo)
-    base["quantidade_sugerida"] = np.ceil(np.maximum(
-        base["demanda_prevista_LR"] + base["estoque_seguranca"] - base["estoque_atual"], 0)).astype("int64")
-    base["alerta"] = np.select(
-        [base["estoque_atual"] < base["demanda_prevista_L"], base["estoque_atual"] < base["ponto_pedido"]],
-        ["Crítico", "Pedir agora"], "OK")
-    base["valor_compra"] = base["quantidade_sugerida"] * base["preco_atual"]
-    return base.reset_index()
 
 
 def formatar_numero(valor):
@@ -195,7 +167,7 @@ c4.metric("Valor da compra", formatar_reais_curto(dff["valor_compra"].sum()),
 st.markdown("## Quais itens estão abaixo do ponto de pedido?")
 col1, col2 = st.columns([3, 2])
 with col1:
-    st.plotly_chart(grafico_estoque_ponto(dff), use_container_width=True)
+    st.plotly_chart(grafico_estoque_ponto(dff), width='stretch')
 with col2:
     st.markdown(f"""
 <div class="info-box">
@@ -225,7 +197,7 @@ st.dataframe(
     lista.assign(alerta=lista["alerta"].map(SIMBOLO_ALERTA))
          .style.apply(lambda col: [f"color: {CORES_ALERTA[v.split(' ', 1)[1]]}; font-weight: 600" for v in col],
                       subset=["alerta"]),
-    use_container_width=True, hide_index=True,
+    width='stretch', hide_index=True,
     column_config={
         "alerta": "Alerta", "loja_id": "Loja", "produto_id": "Produto", "categoria": "Categoria",
         "estoque_atual": st.column_config.NumberColumn("Estoque atual", format="localized"),
@@ -253,7 +225,7 @@ prev = prev[prev["dia"] <= prazo + revisao]
 
 col1, col2 = st.columns([3, 2])
 with col1:
-    st.plotly_chart(grafico_item(hist, prev, linha, prazo, revisao), use_container_width=True)
+    st.plotly_chart(grafico_item(hist, prev, linha, prazo, revisao), width='stretch')
 with col2:
     st.markdown(f"""
 <div class="info-box">

@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import io
 import math
+import os
 import re
 import sqlite3
 from datetime import datetime, timezone
@@ -25,8 +26,13 @@ _ALIASES = {
 }
 
 
-def conectar(caminho=DB_DEFAULT):
-    caminho = Path(caminho)
+def caminho_banco(caminho=None):
+    """Resolve o banco em tempo de chamada, permitindo testes e implantação."""
+    return Path(caminho) if caminho is not None else Path(os.environ.get('STOCKFLOW_DB', DB_DEFAULT))
+
+
+def conectar(caminho=None):
+    caminho = caminho_banco(caminho)
     caminho.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(caminho, timeout=15)
     conn.row_factory = sqlite3.Row
@@ -35,7 +41,7 @@ def conectar(caminho=DB_DEFAULT):
     return conn
 
 
-def inicializar(caminho=DB_DEFAULT):
+def inicializar(caminho=None):
     with conectar(caminho) as db:
         db.executescript('''
         CREATE TABLE IF NOT EXISTS usuarios(
@@ -63,7 +69,7 @@ def _senha_hash(senha, sal=None):
     return f'pbkdf2_sha256$310000${sal.hex()}${resultado.hex()}'
 
 
-def cadastrar(email, nome, senha, caminho=DB_DEFAULT):
+def cadastrar(email, nome, senha, caminho=None):
     email = email.strip().lower()
     nome = nome.strip()
     if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email):
@@ -81,7 +87,7 @@ def cadastrar(email, nome, senha, caminho=DB_DEFAULT):
         raise ValueError('Este e-mail já está cadastrado.') from exc
 
 
-def autenticar(email, senha, caminho=DB_DEFAULT):
+def autenticar(email, senha, caminho=None):
     import hmac
     with conectar(caminho) as db:
         linha = db.execute('SELECT id,nome,email,senha_hash FROM usuarios WHERE email=?',
@@ -133,13 +139,24 @@ def interpretar_arquivo(conteudo: bytes, nome_arquivo: str):
     if df.empty:
         raise ValueError('A planilha não contém vendas.')
     normalizadas = {_normalizar_nome(c): c for c in df.columns}
+    colunas_normalizadas = [_normalizar_nome(c) for c in df.columns]
+    repetidas = sorted({nome for nome in colunas_normalizadas if colunas_normalizadas.count(nome) > 1})
+    if repetidas:
+        raise ValueError('A planilha possui colunas duplicadas ou equivalentes: ' + ', '.join(repetidas))
     renomear = {}
+    equivalentes = []
     for destino, aliases in _ALIASES.items():
+        encontradas = []
         for alias in aliases:
             chave = _normalizar_nome(alias)
-            if chave in normalizadas:
-                renomear[normalizadas[chave]] = destino
-                break
+            if chave in normalizadas and normalizadas[chave] not in encontradas:
+                encontradas.append(normalizadas[chave])
+        if len(encontradas) > 1:
+            equivalentes.append(f"{destino} ({', '.join(encontradas)})")
+        if encontradas:
+            renomear[encontradas[0]] = destino
+    if equivalentes:
+        raise ValueError('A planilha possui colunas duplicadas ou equivalentes: ' + '; '.join(equivalentes))
     df = df.rename(columns=renomear)
     # Gold reposicao é um relatório agregado, não contém histórico diário.
     if {'loja_id', 'produto', 'quantidade_sugerida'}.issubset(df.columns) and 'data' not in df.columns:
@@ -197,7 +214,7 @@ def exportar_parquet(df: pd.DataFrame) -> bytes:
     return saida.getvalue()
 
 
-def importar(usuario_id, conteudo, nome_arquivo, caminho=DB_DEFAULT):
+def importar(usuario_id, conteudo, nome_arquivo, caminho=None):
     # Valida o conteúdo antes de iniciar transação. Importação idempotente por arquivo/usuário.
     df = interpretar_arquivo(conteudo, nome_arquivo)
     digest = hashlib.sha256(conteudo).hexdigest()
@@ -219,7 +236,7 @@ def importar(usuario_id, conteudo, nome_arquivo, caminho=DB_DEFAULT):
     return {'linhas': len(df), 'duplicado': False}
 
 
-def obter_vendas(usuario_id, caminho=DB_DEFAULT):
+def obter_vendas(usuario_id, caminho=None):
     with conectar(caminho) as db:
         df = pd.read_sql_query('''SELECT data,produto,quantidade_vendida,estoque_atual,
             preco_unitario,categoria FROM vendas WHERE usuario_id=? ORDER BY data, id''',
@@ -229,13 +246,13 @@ def obter_vendas(usuario_id, caminho=DB_DEFAULT):
     return df
 
 
-def obter_importacoes(usuario_id, caminho=DB_DEFAULT):
+def obter_importacoes(usuario_id, caminho=None):
     with conectar(caminho) as db:
         return pd.read_sql_query('''SELECT id,nome_arquivo,quantidade_linhas,criado_em
             FROM importacoes WHERE usuario_id=? ORDER BY id DESC''', db, params=(usuario_id,))
 
 
-def excluir_importacao(usuario_id, importacao_id, caminho=DB_DEFAULT):
+def excluir_importacao(usuario_id, importacao_id, caminho=None):
     with conectar(caminho) as db:
         # Usuário precisa ser dono da importação (delete em cascata).
         cur = db.execute('DELETE FROM importacoes WHERE id=? AND usuario_id=?', (importacao_id,usuario_id))
@@ -327,7 +344,7 @@ def prever(vendas, produto, dias=7, metodo='Automático (melhor por produto)'):
         total = float(y.tail(7).mean() * dias)
         origem = 'Média móvel simples (histórico curto)'
     media = max(0.0, total / dias)
-    datas = pd.date_range(y.index[-1] + pd.Timedelta(days=1), periods=dias)
+    datas = pd.date_range(y.index[-1] + pd.DateOffset(days=1), periods=dias)
     futuro = pd.DataFrame({'data': datas, 'demanda_prevista': [media] * dias})
     return {'total': max(0.0, total), 'diaria': futuro, 'historico': y,
             'origem': origem, 'metodo': escolhido, 'dias': dias,
@@ -341,6 +358,8 @@ def reposicao(vendas, produto, resultado, prazo=3, revisao=7, seguranca=0):
     """
     if prazo < 1 or revisao < 1 or seguranca < 0:
         raise ValueError('Prazo, revisão e segurança devem ser válidos.')
+    if 'estoque_atual' not in vendas.columns:
+        raise ValueError('Informe estoque_atual na planilha para calcular reposição.')
     dados = vendas[vendas['produto'] == produto].sort_values('data')
     ultimo = dados[dados['estoque_atual'].notna()]
     if ultimo.empty:

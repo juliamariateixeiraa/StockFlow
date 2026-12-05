@@ -266,7 +266,7 @@ st.markdown("## Como demanda e vendas evoluem no tempo?")
 
 freq = st.radio("Agrupamento temporal", ["Semanal", "Mensal"], horizontal=True)
 fig_evolucao = criar_grafico_evolucao(dff, freq)
-st.plotly_chart(fig_evolucao, use_container_width=True)
+st.plotly_chart(fig_evolucao, width='stretch')
 
 # ---------------------------------------------------
 # 02 - CONCENTRAÇÃO
@@ -288,7 +288,7 @@ with col1:
         orientacao="h"
     )
     fig_cat.update_layout(xaxis_title="Unidades", yaxis_title="Categoria")
-    st.plotly_chart(fig_cat, use_container_width=True)
+    st.plotly_chart(fig_cat, width='stretch')
 
 with col2:
     grp_loja = (
@@ -303,14 +303,14 @@ with col2:
         orientacao="v"
     )
     fig_loja.update_layout(xaxis_title="Loja", yaxis_title="Unidades")
-    st.plotly_chart(fig_loja, use_container_width=True)
+    st.plotly_chart(fig_loja, width='stretch')
 
 # ---------------------------------------------------
 # 03 - PADRÕES SEMANAIS
 # ---------------------------------------------------
 st.markdown("## Existem padrões ao longo da semana?")
 fig_semana = grafico_dia_semana(dff)
-st.plotly_chart(fig_semana, use_container_width=True)
+st.plotly_chart(fig_semana, width='stretch')
 
 # ---------------------------------------------------
 # 04 - TOP PRODUTOS
@@ -331,7 +331,7 @@ fig_prod = criar_barras_comparativas(
     orientacao="v"
 )
 fig_prod.update_layout(xaxis_title="Produto", yaxis_title="Unidades")
-st.plotly_chart(fig_prod, use_container_width=True)
+st.plotly_chart(fig_prod, width='stretch')
 
 # ---------------------------------------------------
 # INTERPRETAÇÃO FINAL

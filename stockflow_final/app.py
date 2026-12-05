@@ -1,4 +1,4 @@
-"""StockFlow Web — executar na raiz: streamlit run stockflow_web/app.py"""
+"""StockFlow Web — executar na raiz: streamlit run stockflow_final/app.py"""
 import sys
 from pathlib import Path
 

@@ -36,7 +36,7 @@ def modelos(treino,h,sazonal):
     # Preenchimento limitado ao conjunto de treinamento; sem tocar no intervalo de teste.
     y=treino.interpolate(limit_direction='both')
     if not np.isfinite(y.to_numpy(dtype=float)).all():raise ValueError('Dados inválidos')
-    futuro=pd.date_range(y.index[-1]+pd.Timedelta(days=1),periods=h,freq='D')
+    futuro=pd.date_range(y.index[-1]+pd.DateOffset(days=1),periods=h,freq='D')
     mm7=max(float(y.tail(7).mean())*h,0)
     blocos=y.iloc[-min(len(y),h*8):]
     n=len(blocos)//h
