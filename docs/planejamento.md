@@ -159,6 +159,25 @@ No repositório: dashboard consolidado, com dados e visualizações funcionando 
 - Organização da documentação desenvolvida.
 
 No repositório: ajustes a partir de testes de uso e feedback (requisito 7).
+- suíte automatizada em `tests/` com 33 testes cobrindo contas e isolamento,
+  validação de planilha, previsão, reposição, integridade da Gold e abertura das
+  interfaces;
+- correção do caminho de importação dos testes, do acesso à coluna `estoque_atual`
+  na reposição, da aceitação de colunas equivalentes na importação e do caminho
+  configurável do banco (`STOCKFLOW_DB`);
+- cálculo de reposição extraído para `experiments/dashboard_inicial/reposicao_calc.py`
+  e conferido contra o notebook `03_reposicao.ipynb`;
+- atualização para a API recente do Streamlit (`width='stretch'`) e remoção de
+  avisos de depreciação no motor de previsão;
+- relatório com testes, correções, roteiro de uso e capturas de tela em
+  `docs/relatorio_testes.md` e `docs/img/`;
+- documentação final consolidada em `docs/documentacao_final.md`, com problema,
+  arquitetura, histórico de decisões, síntese de insights, modelagem, reposição,
+  telas e limitações (requisito 9);
+- índice de documentação e instruções de execução atualizados no `README.md`.
+
+O que foi validado e o que ainda será refinado está explícito na seção 9 do
+relatório de testes.
 
 ### Sprint 10 — Finalização e entrega (07/12 a 11/12)
 - Revisão final do sistema.
@@ -170,4 +189,9 @@ No repositório: peça narrativa para a apresentação (requisito 8) e documenta
 
 ## Pendências
 
-Nenhuma em aberto. Prazo de entrega (1 dia) e nível de serviço (95%) foram definidos na Sprint 6.
+Prazo de entrega (1 dia) e nível de serviço (95%) foram definidos na Sprint 6.
+Para a Sprint 10 permanecem apenas as entregas finais: peça narrativa e pitch
+(requisito 8), publicação no Streamlit Community Cloud, captura dos fluxos de
+importação e previsão e síntese final dos insights (requisito 9). Os testes e as
+correções críticas da Sprint 9 estão concluídos — ver
+`docs/relatorio_testes.md`.
