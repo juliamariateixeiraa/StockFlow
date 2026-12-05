@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'stockflow_web'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'stockflow_final'))
 from core import (inicializar,cadastrar,autenticar,interpretar_arquivo,
                   importar,obter_vendas,excluir_importacao,obter_importacoes,
                   planilha_exemplo,prever,reposicao,exportar_parquet)

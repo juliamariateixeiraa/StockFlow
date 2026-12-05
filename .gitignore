@@ -32,6 +32,12 @@ __pycache__/
 .streamlit/secrets.toml
 
 # ==========================
+# Banco local do StockFlow Web
+# ==========================
+db/*.sqlite3
+db/*.sqlite3-*
+
+# ==========================
 # Sistema operacional
 # ==========================
 .DS_Store
@@ -42,5 +48,3 @@ Thumbs.db
 # ==========================
 *.log
 *.tmp
-
-db/*.sqlite3

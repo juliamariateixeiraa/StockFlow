@@ -1,0 +1,4 @@
+# Dependências de desenvolvimento e verificação (Sprint 9)
+-r stockflow_final/requirements.txt
+-r experiments/dashboard_inicial/requirements.txt
+pytest>=8,<9
